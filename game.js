@@ -336,6 +336,9 @@ for (const dv of DERIVED) {
 const usable = id => { const R = RAW[id]; if (R && !R.t) return (R.n || 0) >= 12; if (!R && DERIVED_BY[id] && DERIVED_BY[id].from.some(s => RAW[s] && !RAW[s].t)) return true; try { return TOPICS[id].list.length >= 12; } catch (e) { return false; } };
 const CUT = new Set(window.CUT || []);
 const TOPIC_IDS = Object.keys(RAW).filter(id => !HIDDEN.has(id)).concat(DERIVED.filter(dv => !RAW[dv.id] && dv.from.some(id => RAW[id])).map(dv => dv.id)).filter(id => !CUT.has(id));
+// The daily descent deals from a fixed pool, so adding prompts never reshuffles a day that has already started.
+// Prompts added later (ids from w1_ on) appear in free play, rooms and packs instead.
+const DAILY_IDS = TOPIC_IDS.filter(id => !/^w\d+_/.test(id));
 // Returns { e, fix } for a match (fix = the player must confirm the corrected spelling),
 // { amb: true } when the text fits several answers and is not specific enough, or null.
 // A correction has to be a slip of the fingers, not a guess: the typed text must point at one answer only.
@@ -980,7 +983,7 @@ const dayNoOf = key => { const p = key.split('-').map(Number); return Math.max(1
 // No repeats: the pool is shuffled once per cycle and dealt out seven a day until it runs out, then reshuffled.
 function dealSeven(pool, tag, n) { const ids = pool.filter(usable).sort(), per = Math.floor(ids.length / 7); if (!per) return []; const cyc = Math.floor((n - 1) / per), rnd = seeded('obscura:' + tag + ':' + cyc); for (let i = ids.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [ids[i], ids[j]] = [ids[j], ids[i]]; } const k = ((n - 1) % per) * 7; return ids.slice(k, k + 7); }
 window.__dbg = { seen: () => seenList(), sprite, S: () => S, render: () => render(), run: k => startRun(k), topic: id => TOPICS[id], champ: name => moment(Math.round(innerHeight * 0.3), 'CHAMPION', name + ' · 1,240 pts', icon('krill', '#ffc23a', 128), 'champ'), lead: (name, kind) => leadSlam({ id: 'x', name }, kind), emote: e => showEmote(S.me.id, e), count: t => { const m = S.mode; S.mode = 'online'; bigCount(t); S.mode = m; }, rivalNews: name => { rivalToast([icon('moth', '#ffe08a', 28), h('span', { text: name + ' found an Obscura' }), h('b', { text: '+100' })], '#ffe08a', true); rivalGold(); } };
-window.__deal = (tag, n) => dealSeven(tag === 'daily' ? TOPIC_IDS : packPool(tag), tag, n);
+window.__deal = (tag, n) => dealSeven(tag === 'daily' ? DAILY_IDS : packPool(tag), tag, n);
 const dailySaved = () => { try { return JSON.parse(ls.get('daily_' + dayKey()) || 'null'); } catch (e) { return null; } };
 const dailyKey = kind => 'daily_' + kind + '_' + dayKey();
 const dailyDone = kind => { try { return JSON.parse(ls.get(dailyKey(kind)) || 'null'); } catch (e) { return null; } };
@@ -989,7 +992,7 @@ function startRun(kind, day, daily) {
   let saved = null;
   if (kind === 'daily') { try { saved = JSON.parse(ls.get('daily_' + (day || dayKey())) || 'null'); } catch (e) { saved = null; } }
   if (daily && kind !== 'daily') saved = dailyDone(kind);
-  const ids = saved ? saved.ids : kind === 'daily' ? dealSeven(TOPIC_IDS, 'daily', dayNoOf(day || dayKey())) : (daily ? dealSeven(packPool(kind), kind, dayNo()) : pickSeven(packPool(kind), Math.random));
+  const ids = saved ? saved.ids : kind === 'daily' ? dealSeven(DAILY_IDS, 'daily', dayNoOf(day || dayKey())) : (daily ? dealSeven(packPool(kind), kind, dayNo()) : pickSeven(packPool(kind), Math.random));
   if (ids.length < 7) return say('That pack is still being stocked. Try the daily descent or geography for now.');
   say('');
   markSeen(ids);

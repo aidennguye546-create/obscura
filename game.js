@@ -117,6 +117,7 @@ const FILLER = new Set(['the', 'of', 'and', 'a', 'an', 'in', 'de', 'la', 'le', '
 // Extra answers for existing prompts are merged in before anything is indexed.
 for (const a of window.BANK_ADD || []) {
   const t = window.BANK.find(x => x && x.id === a.id);
+  if (t && a.blurb) t.blurb = a.blurb;                                   // the small print, when a cut-off date moves
   if (t && Array.isArray(a.t)) a.t.forEach((str, i) => { if (str && i < 5) t.t[i] = t.t[i] ? t.t[i] + ', ' + str : str; });
   // extra spellings for answers that are already there: { alias: { 'Thylacine': ['Tasmanian tiger'] } }
   if (t && a.alias) {
@@ -456,6 +457,14 @@ function matchCore(topicId, input) {
   const byWord = T.words.get(k) || T.words.get(k + 's') || T.words.get(k + 'es') || (k.length > 4 ? T.words.get(k.replace(/s$/, '')) : null);
   if (byWord && crowd(byWord)) return { amb: true };
   if (byWord) { const last = new Set([...byWord].filter(e => e.toks.some(tk => tk[tk.length - 1] === k))); return last.size === 1 ? one(last) : dip(byWord); }
+  // a surname on its own with one slip in it ("Joohnson" for Jimmy Johnson, "Stafforde"): the right spelling
+  // would have been taken, so the slip is offered too, as long as only one surname and one answer fit
+  if (k.length >= 6 && !plain && /^[^\s]+$/.test(String(input).trim())) {
+    const near = new Set(), who = new Set();
+    for (const [w, set] of T.words) if (w[0] === k[0] && Math.abs(w.length - k.length) <= 1 && !COMMON.has(w) && !GIVEN.has(w) && lev(k, w, 1) === 1)
+      for (const e of set) if (e.toks.some(tk => tk.length > 1 && tk[tk.length - 1] === w)) { near.add(w); who.add(e); }
+    if (near.size === 1 && who.size === 1) return one(who);
+  }
   // a clear start of the answer ("achilles" for Achilles tendon)
   if (k.length >= 5) {
     const pre = new Set();

@@ -1024,6 +1024,41 @@ body.incards .eqc { opacity: 0; }
 @keyframes luout { to { opacity: 0; transform: translateY(40px); } }
 @media (max-width: 1000px) { .dropwrap { left: 50%; top: auto; bottom: 20%; } }
 @media (max-width: 520px) { #lineup .eqc.lu { --ew: 70px; } #lineup .lu-t { font-size: 20px; } .eqc.drop { --ew: 108px; } }
+
+/* ---------- leaderboard ---------- */
+#lbhome { display: flex; flex-direction: column; align-items: center; gap: 3px; width: 100%; margin: 0; font-size: 21px; letter-spacing: 0.14em; color: #ffe08a; }
+#lbhome small { font-size: 12px; letter-spacing: 0.2em; text-transform: uppercase; color: #8fae8f; }
+#board-modal .sheet > * { flex-shrink: 0; }
+.lbtabs { display: flex; flex-wrap: wrap; gap: 4px 2px; }
+.lbspot > button { margin-left: auto; margin-right: auto; }
+.lbtabs .tab { flex: 0 0 auto; white-space: nowrap; } .lbtabs .tab.on { --c: #ffe08a; }
+.lbnote { margin: 0; }
+.lbbody { min-height: 150px; display: flex; flex-direction: column; gap: 10px; }
+.lbempty { padding: 26px 6px; text-align: center; }
+.lb { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.lbr { --m: #1f4a30; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 5px 10px 4px 0; background: rgba(5, 13, 8, 0.6); box-shadow: inset 4px 0 0 var(--m); animation: lbin 0.32s calc(var(--i) * 34ms) cubic-bezier(.2, 1, .3, 1) both; }
+@keyframes lbin { from { opacity: 0; transform: translateX(-14px); } }
+.lbr.r1 { --m: #ffe08a; background: linear-gradient(90deg, rgba(255, 210, 74, 0.2), rgba(5, 13, 8, 0.6) 70%); } .lbr.r2 { --m: #d7e1f2; } .lbr.r3 { --m: #ffb35c; }
+.lbr.me { background: rgba(125, 255, 176, 0.13); outline: 2px solid rgba(125, 255, 176, 0.55); outline-offset: -2px; }
+.lbn { flex: 0 0 40px; text-align: right; font-size: 21px; color: #8fae8f; } .lbr.r1 .lbn, .lbr.r2 .lbn, .lbr.r3 .lbn { color: var(--m); }
+.lbw { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.lbname { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 20px; letter-spacing: 0.03em; color: #f0f7e4; }
+.lbname > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lbname em { flex: 0 0 auto; padding: 1px 5px 0; font-style: normal; font-size: 12px; color: #050d08; background: #7dffb0; }
+.lbck { flex: 0 0 auto; font-style: normal; font-size: 15px; color: #7dffb0; }
+.lbw small { font-size: 14px; color: #8fae8f; }
+.lbr > b { font-weight: 400; font-size: 23px; color: #ffe08a; white-space: nowrap; } .lbr > b small { margin-left: 4px; font-size: 13px; color: #8fae8f; }
+.lbmine { padding-top: 8px; border-top: 1px dashed #2c4a35; }
+.lbfoot { display: grid; grid-template-columns: 1fr auto; gap: 0 10px; padding-top: 10px; border-top: 1px dashed #2c4a35; font-size: 18px; color: #ffe08a; } .lbfoot small { grid-column: 1 / -1; font-size: 14px; color: #8fae8f; } .lbfoot b { font-weight: 400; }
+.lbme { display: flex; flex-direction: column; gap: 8px; }
+.lbwho { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0; font-size: 17px; color: #cfe6c4; } .lbwho b { font-weight: 400; color: #7dffb0; }
+.lbclaim { align-self: center; color: #ffe08a; }
+.lbform { display: flex; flex-direction: column; gap: 6px; width: 100%; } .lbform > div { display: flex; gap: 6px; } .lbform input { flex: 1; min-width: 0; }
+.lbmsg { min-height: 17px; font-size: 15px; color: #ffb35c; }
+.lbspot { display: flex; flex-direction: column; align-items: center; gap: 10px; max-width: 430px; margin: 4px auto; padding: 14px 16px; background: rgba(5, 13, 8, 0.86); box-shadow: 0 0 0 2px #050d08, 0 0 0 4px #ffe08a; animation: spin1 0.6s cubic-bezier(.3, 1.6, .5, 1) both; }
+.lbspot[hidden] { display: none; } .lbspot p { margin: 0; font-size: 18px; }
+.lbranks { display: flex; gap: 34px; text-align: center; } .lbranks b { display: block; font-weight: 400; font-size: 44px; line-height: 1; color: #ffe08a; text-shadow: 0 0 16px rgba(255, 210, 74, 0.5); } .lbranks small { font-size: 15px; color: #cfe6c4; }
+@media (prefers-reduced-motion: reduce) { .lbr, .lbspot { animation: none; } }
 </style>
 </head>
 <body>
@@ -1050,6 +1085,7 @@ body.incards .eqc { opacity: 0; }
 <script src="cardart.js"></script>
 <script src="firebase-config.js"></script><script src="online.js"></script><script src="game.js"></script>
 <script src="account.js"></script>
+<script src="leaderboard.js"></script>
 
 </body>
 </html>

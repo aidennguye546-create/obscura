@@ -60,6 +60,14 @@
     // a: the card's art, c: its type, o: its odds, so the game can draw your equipped card without the pack machine's files
     setShowcase(c) { st.sc = c ? { k: cardKey(c), n: c.name, p: c.prompt, t: c.tier, f: c.finish || 0, e: c.ench || 0, fa: c.full ? 1 : 0, em: c.emoji || '', a: c.art || '', c: c.cat || '', o: c.odds || 0, tn: c.themeName || '', s: c.set || '', no: c.no || 0 } : null; save(false, 'showcase'); },
     flush: () => emit('change'),
+    // daily streak and bests, kept with the account (leaderboard.js). Joining two copies never loses a streak or counts a game twice.
+    setPro(p) { st.pro = p; save(false, 'pro'); },
+    mergePro(a, b) {
+      a = a || {}; b = b || {}; const newer = (b.lastDay || '') > (a.lastDay || '') ? b : a, same = (a.lastDay || '') === (b.lastDay || ''), more = (b.played || 0) > (a.played || 0) ? b : a;
+      const max = k => Math.max(a[k] || 0, b[k] || 0), day = !a.day ? b.day : !b.day ? a.day : b.day.k > a.day.k ? b.day : a.day;
+      const m = { lastDay: newer.lastDay || '', streak: same ? max('streak') : newer.streak || 0, beststreak: max('beststreak'), best: max('best'), played: more.played || 0, sum: more.sum || 0 };
+      if (day) m.day = day; if (b.lbname || a.lbname) m.lbname = b.lbname || a.lbname; return m;
+    },
     LEVELS, levelOf, levelSpan,
     // the equipped card's entry in the binder (older equips have no key: match them by name, prompt and look)
     equippedEntry() { const sc = st.sc; if (!sc) return null; if (sc.k && st.owned[sc.k]) return st.owned[sc.k];
@@ -78,6 +86,7 @@
       m.owned = Object.assign({}, m.owned); for (const k in b.owned || {}) { if (m.owned[k]) { m.owned[k].x = (m.owned[k].x || 1) + (b.owned[k].x || 1); m.owned[k].xp = Math.max(m.owned[k].xp || 0, b.owned[k].xp || 0); } else m.owned[k] = b.owned[k]; }
       m.designs = Object.assign({}, b.designs, m.designs); m.sc = m.sc || b.sc;
       m.earned = [...new Set([...(m.earned || []), ...(b.earned || [])])].slice(-60); m.log = [...(m.log || []), ...(b.log || [])].sort((x, y) => y.at - x.at).slice(0, 20);
+      if (m.pro || b.pro) m.pro = Store.mergePro(m.pro, b.pro);
       m.rev = Math.max(m.rev || 0, b.rev || 0) + 1; return m;
     },
     cardKey, unpack,

@@ -11,6 +11,9 @@
   let fb = null, auth = null, fs = null, ref = null, joining = false, pushT = 0, lastPushed = -1, offline = false;
 
   const clean = s => String(s || '').trim().toLowerCase();
+  // slurs only (looked for through spaces and number swaps): these names are shown to everyone
+  const BAD = /n[i1!]+gg+(?:[e3]+r|[a4]|uh|$)|f[a4@]+gg?[o0]+t|\bf[a4]g\b|k[i1]ke|tr[a4]nn(?:y|ie)|ch[i1]nk(?:$|s|y)|\bsp[i1]c\b|r[e3]t[a4]rd|w[e3]tb[a4]ck|\bg[o0]{2}k|\bc[o0]{2}n\b|r[a4]gh[e3][a4]d|p[a4]k[i1](?:$|s)|h[i1]tl[e3]r|\br[a4]p[e3](?:d|r|s)?\b/i;
+  const badName = s => { const t = String(s || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, ''); return BAD.test(t.replace(/[_.-]/g, ' ')) || BAD.test(t.replace(/[^a-z0-9!@]/gi, '')); };
   const okName = s => /^[a-z0-9_]{3,16}$/.test(s);
   const MSG = {
     'auth/email-already-in-use': 'That username is taken.',
@@ -74,10 +77,11 @@
 
   Object.assign(A, {
     on(f) { subs.add(f); f(A); return () => subs.delete(f); },
-    okName,
+    okName, badName,
     // turn the guest into a named account, keeping everything
     async create(name, pw) {
       name = clean(name); if (!okName(name)) throw new Error('Usernames are 3 to 16 letters, numbers or _.');
+      if (badName(name)) throw new Error('Pick a different name. Everyone can see this one.');
       if (!auth) throw new Error(A.why || 'Accounts are not available right now.');
       const cred = fb.auth.EmailAuthProvider.credential(name + DOMAIN, pw);
       try {
@@ -92,7 +96,7 @@
       push(true); merging = true;
       try { await auth.signInWithEmailAndPassword(name + DOMAIN, pw); } catch (e) { merging = false; throw new Error(say(e)); }
     },
-    async logout() { if (!auth) return; push(true); await auth.signOut(); },
+    async logout() { if (!auth) return; push(true); try { localStorage.setItem('tr_loggedout', '1'); } catch (e) { /* blocked */ } await auth.signOut(); },
   });
   window.Account = A;
 })();

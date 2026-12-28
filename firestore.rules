@@ -25,6 +25,17 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['d', 'at', 'name'])
         && request.resource.data.d is string && request.resource.data.d.size() < 800000;
     }
+    // leaderboard names: anyone can read them; a player writes only their own, and can only show a username they are signed in as
+    match /profiles/{uid} {
+      allow read: if true;
+      allow delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['n', 'u', 'pids', 'at'])
+        && request.resource.data.n is string && request.resource.data.n.size() <= 16
+        && request.resource.data.pids is list && request.resource.data.pids.size() <= 20
+        && request.resource.data.at is number
+        && (request.resource.data.u == '' || request.auth.token.email == request.resource.data.u + '@players.playobscura.app');
+    }
     // daily ranking: one score sheet per player per day, written once
     match /daily/{day}/scores/{pid} {
       allow read: if true;

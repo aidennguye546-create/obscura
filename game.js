@@ -1018,7 +1018,9 @@ async function dailyStats() {
   const mineA = r.fixed.map((id, i) => { const a = roundOf(S.mine, i + 1).a[0]; return a && a[1] >= 0 ? a[0] : ''; }), score = total(S.mine);
   try {
     const col = S.db.collection('daily/' + dayKey() + '/scores');
-    if (S.canWrite !== false) await withTimeout(col.doc(S.me.id).set({ score, a: mineA }));
+    // written once: opening the result again is refused by the rules, which must not stop the ranking below
+    if (S.canWrite !== false) try { await withTimeout(col.doc(S.me.id).set(window.Board ? window.Board.sheet({ score, a: mineA }) : { score, a: mineA })); } catch (e) { /* already saved */ }
+    if (window.Board) window.Board.landed();
     const q = await withTimeout(col.limit(1000).get()), docs = q.docs.map(d => d.data()).filter(Boolean), n = docs.length;
     if (n < 2) return;
     const el = $('pct'); if (el) { el.textContent = 'deeper than ' + Math.round(docs.filter(d => (d.score || 0) < score).length / (n - 1) * 100) + '% of ' + fmt(n) + ' explorers today'; el.hidden = false; }
@@ -1037,6 +1039,7 @@ function finishRun() {
   }
   else if (r.daily && !dailyDone(r.kind)) ls.set(dailyKey(r.kind), JSON.stringify({ ids: r.fixed, rounds: S.mine.rounds }));
   const pk = progKey(r); if (pk) ls.set(pk, null);
+  if (r.kind === 'daily' && window.Board) window.Board.saved();
   patchRoom({ phase: 'final' });
 }
 // Every accepted answer for a prompt, browsable by tier and searchable, shown once a prompt is over.
@@ -1084,6 +1087,7 @@ function buildRunFinal() {
     h('div', { class: 'bigscore' }, h('b', { text: String(score) }), h('span', { text: '-' + fmt(score * M_PER_PT) + 'm' })),
     h('p', { class: 'bearing', text: (BEARING.find(b => score >= b[0]) || BEARING[4])[1] }),
     h('p', { class: 'note', id: 'pct', style: 'text-align:center', hidden: true }),
+    daily && !r.day && h('div', { id: 'lbspot', class: 'lbspot', hidden: true }),
     // how each prompt landed: longer bars went deeper
     h('div', { class: 'bars', role: 'img', 'aria-label': 'Depth reached on each prompt' }, r.fixed.map((id, i) => { const a = roundOf(S.mine, i + 1).a[0], hit = a && a[1] >= 0, pts = hit ? TIERS[a[1]].pts : 0; return h('div', { class: 'dbar' }, h('i', { style: 'height:' + Math.max(4, Math.round(pts * 0.9)) + 'px;background:' + (hit ? TIERS[a[1]].color : '#3a4a3e') + ';animation-delay:' + (0.3 + i * 0.08) + 's' }), h('b', { text: hit ? '+' + pts : '0', style: 'color:' + (hit ? TIERS[a[1]].color : '#8fae8f') + ';animation-delay:' + (0.6 + i * 0.08) + 's' }), h('span', { text: String(i + 1) })); })),
     h('div', { class: 'actions', style: 'justify-content:center' },
@@ -1554,6 +1558,11 @@ function emoteWatch() {
 // the end of a game: everyone watches the winner's frog turn gold and CHAMPION slam down
 function champion(p) { moment(Math.round(innerHeight * 0.3), 'CHAMPION', nameOf(p) + ' · ' + fmt(total(p)) + ' pts', icon('krill', '#ffc23a', 128), 'champ'); }
 const goHome = () => { if (S.mode) leave(); document.querySelectorAll('.modal').forEach(m => m.remove()); };
+const openBoard = which => { if (window.Board) window.Board.open(which); };
+// the handful of game pieces leaderboard.js builds with
+window.OBX = { h, ls, fmt, modal, snd, dayKey, openCards, timeout: p => withTimeout(p), db: () => S.db, dbState: () => S.dbState, me: () => S.me,
+  newId() { const id = 'p_' + Math.random().toString(36).slice(2, 10); ls.set('pid', id); if (!S.mode) S.me.id = id; },
+  redrawHome() { if (!S.mode && S.screen === 'home') { const n = $('nick'), v = n && n.value; S.screen = ''; render(); if (v && $('nick')) $('nick').value = v; } } };
 function openMenu() {
   const here = !S.mode ? 'home' : S.room && S.room.fixed ? S.room.kind : S.mode;
   const tile = (key, glyph, label, fn, art) => h('button', { class: 'tile' + (here === key ? ' on' : ''), type: 'button', onclick: () => { document.querySelectorAll('.modal').forEach(m => m.remove()); fn(); } }, art ? icon(art[0], art[1], 24) : h('i', { text: glyph }), h('span', { text: label }));
@@ -1563,6 +1572,7 @@ function openMenu() {
       tile('daily', '↓', 'Daily descent', () => { goHome(); startRun('daily'); }),
       tile('solo', '∞', 'Free play', () => { goHome(); startSolo(); }),
       tile('online', '', 'Party room', () => { goHome(); const n = $('nick'); if (n) n.focus(); }, ['krill', '#ff7a45']),
+      tile('board', '♛', 'Leaderboard', () => openBoard()),
       tile('archive', '⟲', 'Archive', () => { goHome(); openArchive(); }),
       tile('packs', '▦', 'Themed packs', () => { goHome(); openPacks(); }),
       tile('cards', '✦', 'Card packs', () => openCards()),
@@ -1803,6 +1813,7 @@ function buildHome() {
       h('p', { id: 'net', class: 'note' })),
     h('button', { id: 'daily', class: 'go big', type: 'button', onclick: () => startRun('daily'), text: dailySaved() ? '▼ Today’s result ▼' : '▼ Begin descent ▼' }),
     h('div', { class: 'dailies' }, Object.keys(PACKS).map(k => h('button', { type: 'button', disabled: packPool(k).length < 7, onclick: () => startRun(k, null, true) }, h('small', { text: dailyDone(k) ? 'done · see result' : 'today’s seven' }), h('span', { text: (dailyDone(k) ? '✓ ' : '▼ ') + 'Daily ' + PACKS[k].label.toLowerCase() })))),
+    h('button', { id: 'lbhome', type: 'button', onclick: () => openBoard() }, h('span', { text: '♛ Leaderboard' }), h('small', { text: 'this week, today and all time' })),
     h('div', { class: 'homerow' },
       h('span', { class: 'note', text: 'descent #' + dayNo() }),
       h('button', { class: 'small', type: 'button', onclick: openArchive, text: 'Archive ⟲' }),

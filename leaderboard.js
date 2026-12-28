@@ -13,7 +13,7 @@
   /* ---------- names ---------- */
   const ADJ = 'Mossy Misty Sunny Sleepy Lucky Dusty Ferny Stormy Golden Hidden Quiet Wandering Tangled Muddy Curious Midnight Bright Drifting Humble Velvet Amber Restless Glowing Nimble'.split(' ');
   const PET = 'Toucan Sloth Macaw Jaguar Moth Frog Tapir Gecko Otter Heron Coati Beetle Tamarin Iguana Kinkajou Ocelot Parakeet Newt Capybara Lemur Firefly Mantis Tortoise Fern'.split(' ');
-  const madeUp = id => { let v = 2166136261; for (const c of String(id)) v = Math.imul(v ^ c.charCodeAt(0), 16777619) >>> 0; return ADJ[v % ADJ.length] + ' ' + PET[(v >>> 9) % PET.length]; };
+  const madeUp = id => { let v = 2166136261; for (const c of String(id)) v = Math.imul(v ^ c.charCodeAt(0), 16777619) >>> 0; return ADJ[v % ADJ.length] + ' ' + PET[(v >>> 9) % PET.length] + ' ' + (10 + (v >>> 17) % 90); }; // the number keeps two guests from sharing a name
   const tidy = s => String(s || '').replace(/[^\p{L}\p{N} _.'-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 16).trim();
   const okShown = s => { const n = tidy(s); return n && !(A && A.badName(n)) ? n : ''; };
   const isUser = () => !!(A && A.state === 'user' && A.name);
